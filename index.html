@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>捷贝通茨79井调剖实时曲线</title>
+<meta name="description" content="捷贝通茨79井调剖实时曲线 · 泵压与瞬时排量实时监控">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--ink:#16202e;--muted:#6b7789;--line:#e3e8ef;--pressure:#d64545;--flow:#2563eb;--accent:#0f766e;--shadow:0 1px 3px rgba(15,23,42,.06),0 6px 20px rgba(15,23,42,.05)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1400px;margin:0 auto;padding:22px 22px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;padding:18px 22px;background:linear-gradient(135deg,#0f2b3d 0%,#123f4a 55%,#0f5b52 100%);border-radius:14px;color:#fff;box-shadow:0 8px 26px rgba(15,43,61,.25)}
+header h1{margin:0;font-size:26px;letter-spacing:1px;font-weight:700;display:flex;align-items:center;gap:10px}
+header h1::before{content:"";width:6px;height:26px;border-radius:3px;background:#2dd4bf;display:inline-block}
+header .sub{color:rgba(255,255,255,.72);font-size:12.5px;margin-top:6px}
+.head-right{text-align:right}
+.live-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.live-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;border-radius:20px;padding:4px 12px;background:rgba(16,185,129,.16);color:#a7f3d0;border:1px solid rgba(45,212,191,.45)}
+.live-pill i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.7s infinite}
+.live-pill.off{background:rgba(239,68,68,.16);color:#fecaca;border-color:rgba(248,113,113,.5)}
+.live-pill.off i{background:#f87171;animation:none}
+.live-clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;letter-spacing:.5px;color:#fff}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.head-right .sub{margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .label{color:var(--muted);font-size:12px}
+.kpi .val{font-size:24px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .unit{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
+.kpi .foot{font-size:11px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:16px;background:var(--ink);border-radius:2px}
+.chart{width:100%;height:530px}
+.legend-note{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{background:#f7f9fc;color:#425066;font-weight:600;position:sticky;top:0;z-index:1}
+tbody tr:hover{background:#f8fbff}
+tr.warn{background:#fff8ed}tr.warn td{color:#8a5a00}
+tr.skip{background:#f1f5f9}tr.skip td{color:#64748b}
+.tag-skip{display:inline-block;margin-left:6px;background:#e2e8f0;color:#475569;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap}
+.scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+button,select,input{font-family:inherit;font-size:13px}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:6px;padding:7px 13px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+input,select{border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;background:#fff;color:var(--ink)}
+.note-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note-item{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;background:#fbfcfe;max-width:100%}
+.note-item .nt{font-weight:700;white-space:nowrap}.note-item .nx{color:#425066;word-break:break-all}
+.note-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.note-empty{font-size:12px;color:var(--muted)}
+.tips{background:#f7f9fc;border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 6px 6px 0;font-size:12px;color:#4b5a6e;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:200}
+.toast.show{opacity:.94;transform:translateX(-50%) translateY(0)}
+@media(max-width:960px){.chart{height:450px}header{padding:16px}}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}header{background:#fff!important;color:#000!important;box-shadow:none;border-bottom:2px solid #000;border-radius:0;padding:0 0 10px}header h1::before{background:#000}header .sub{color:#444!important}.live-pill,.live-clock,.no-print{display:none!important}.card,.kpi{box-shadow:none;break-inside:avoid}.chart{height:430px}.scroll{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>捷贝通茨79井调剖实时曲线</h1>
+    <div class="sub">实时监控 ｜ 横坐标：时间 ｜ 泵压（MPa，左轴自 10 MPa 起）与瞬时排量（m³/h，右轴）双轴曲线 ｜ 数据来源：现场实时汇报</div>
+  </div>
+  <div class="head-right">
+    <div class="live-row">
+      <span class="live-pill" id="livePill"><i></i><span id="livePillText">正在连接实时数据…</span></span>
+      <span class="live-clock" id="liveClock">--:--:--</span>
+    </div>
+    <div class="sub" id="rangeText">正在加载实时数据…</div>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="card">
+  <h2>泵压 / 瞬时排量 随时间变化曲线</h2>
+  <div id="chart" class="chart"></div>
+  <div class="legend-note">
+    <span><i class="dot" style="background:var(--pressure)"></i>泵压（左轴，10–25 MPa）</span>
+    <span><i class="dot" style="background:var(--flow)"></i>瞬时排量（右轴，0–6 m³/h）</span>
+    <span>浅色背景区分施工阶段；竖虚线标记停机检修；停机 / 异常工况点不参与曲线绘制（直接跨过）；图钉为事件标注</span>
+  </div>
+  <div id="noteList" class="note-list"></div>
+</div>
+
+<div class="card">
+  <h2>每日运行汇总（06:00—次日06:00）</h2>
+  <div class="scroll"><table id="dailyTable"></table></div>
+  <div class="tips">平均 / 最高 / 最低泵压与排量由本表实测记录统计（已剔除停机、异常点）；用电量取自司机每日 06:00 现场日报电表读数差。</div>
+</div>
+
+<div class="card">
+  <h2>全部监测明细</h2>
+  <div class="toolbar">
+    <select id="dateFilter"><option value="">全部日期</option></select>
+    <input id="searchBox" placeholder="搜索备注 / 时间 / 阶段">
+    <span class="sub" id="rowCount"></span>
+    <button id="printBtn" class="no-print" style="margin-left:auto">打印 / 另存 PDF</button>
+  </div>
+  <div class="scroll"><table id="dataTable"></table></div>
+</div>
+
+<footer>捷贝通茨79井调剖实时曲线 · 数据截止 <span id="footerTime"></span> · 每 15 秒自动同步最新数据</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="./echarts.min.js"></script>
+<script>
+const BASE_STATE = {"version": 1, "updatedAt": "2026-12-29T02:58:01.125984+00:00", "rows": [{"time": "2026-12-23 10:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 1.5, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 12:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 14:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 16:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 18:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 20:00", "phase": "第二阶段压驱", "pressure": 13.0, "flow": 2.5, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-23 22:00", "phase": "第二阶段压驱", "pressure": 13.5, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 00:00", "phase": "第二阶段压驱", "pressure": 13.5, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 02:00", "phase": "第二阶段压驱", "pressure": 13.5, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 04:00", "phase": "第二阶段压驱", "pressure": 13.5, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 06:00", "phase": "第二阶段压驱", "pressure": 13.5, "flow": 2.0, "casing": 0.0, "note": "司机日报数据"}, {"time": "2026-12-24 08:00", "phase": "第二阶段压驱", "pressure": 14.5, "flow": 2.0, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 10:00", "phase": "第二阶段压驱", "pressure": 14.5, "flow": 1.5, "casing": 0.0, "note": "第二阶段压驱"}, {"time": "2026-12-24 12:00", "phase": "第一阶段调剖", "pressure": 14.5, "flow": 2.0, "casing": 0.0, "note": "转入第一阶段调剖"}, {"time": "2026-12-24 14:00", "phase": "第一阶段调剖", "pressure": 14.5, "flow": 2.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-24 16:00", "phase": "第一阶段调剖", "pressure": 13.5, "flow": 3.5, "casing": 0.0, "note": "采用16:09更正数据（原报15MPa/2m³/h）"}, {"time": "2026-12-24 18:00", "phase": "第一阶段调剖", "pressure": 15.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-24 20:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-24 22:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 00:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 02:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 04:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 06:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.0, "casing": 0.0, "note": "司机日报数据"}, {"time": "2026-12-25 08:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 10:00", "phase": "第一阶段调剖", "pressure": 16.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 12:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 14:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 16:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 18:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 20:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-25 22:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 00:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 02:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 04:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 06:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "司机日报数据"}, {"time": "2026-12-26 08:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 10:00", "phase": "第一阶段调剖", "pressure": 19.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 12:00", "phase": "第一阶段调剖", "pressure": 20.0, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 14:00", "phase": "第一阶段调剖", "pressure": 20.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 16:00", "phase": "第一阶段调剖", "pressure": 20.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 18:00", "phase": "第一阶段调剖", "pressure": 20.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 20:00", "phase": "第一阶段调剖", "pressure": 20.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-26 22:00", "phase": "第一阶段调剖", "pressure": 20.5, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 00:00", "phase": "第一阶段调剖", "pressure": 20.5, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 02:00", "phase": "第一阶段调剖", "pressure": 20.5, "flow": 4.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 04:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 06:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 4.0, "casing": 0.0, "note": "司机日报数据"}, {"time": "2026-12-27 08:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 10:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 12:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 14:00", "phase": "第一阶段调剖", "pressure": 22.0, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 16:00", "phase": "第一阶段调剖", "pressure": 22.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-27 18:00", "phase": "第一阶段调剖", "pressure": 22.0, "flow": 4.0, "casing": 0.0, "note": "18:09设备停机、保养维护"}, {"time": "2026-12-28 06:00", "phase": "第一阶段调剖", "pressure": 18.0, "flow": 0.0, "casing": 0.0, "note": "停机状态：瞬时流量0m³/h"}, {"time": "2026-12-28 14:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 4.0, "casing": 0.0, "note": "恢复注入"}, {"time": "2026-12-28 16:00", "phase": "第一阶段调剖", "pressure": 22.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-28 20:00", "phase": "第一阶段调剖", "pressure": 21.0, "flow": 4.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-28 22:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-29 00:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-29 02:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-29 04:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-29 06:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 4.0, "casing": 0.0, "note": "司机日报数据"}, {"time": "2026-12-29 08:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.0, "casing": 0.0, "note": "第一阶段调剖"}, {"time": "2026-12-29 10:00", "phase": "第一阶段调剖", "pressure": 21.5, "flow": 3.5, "casing": 0.0, "note": "第一阶段调剖"}], "notes": [{"id": "seed-note-1", "time": "2026-12-25 12:00", "type": "工艺调整", "text": "泵压由 16 升至 19 MPa，全程最明显阶跃"}], "power": [{"start": "2026-12-23", "power": 611.6}, {"start": "2026-12-24", "power": 866.4}, {"start": "2026-12-25", "power": 1100.0}, {"start": "2026-12-26", "power": 1169.2}, {"start": "2026-12-27", "power": 759.6}, {"start": "2026-12-28", "power": 902.8}]};
+const C_P = '#d64545', C_F = '#2563eb', C_M = '#6b7789';
+const NOTE_COLORS = {'工艺调整':'#0f766e','药剂调整':'#7c3aed','设备事件':'#d97706','异常情况':'#dc2626','其他':'#475569'};
+let rows = [], notes = [], power = (BASE_STATE && BASE_STATE.power) || [];
+let lastHash = '', lastSyncAt = null;
+let chart = echarts.init(document.getElementById('chart'));
+
+function fmt(n,d=1){ return Number(n).toFixed(d).replace(/\.0+$/,''); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toDate(s){ return new Date(s.replace(/-/g,'/').replace('T',' ')); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function nowTimeStr(d){ d=d||new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._tm); toast._tm=setTimeout(()=>t.classList.remove('show'),2600); }
+function setLive(cls,text){ const p=document.getElementById('livePill'); p.className='live-pill'+(cls==='off'?' off':''); document.getElementById('livePillText').textContent=text; }
+function normalize(arr){
+  return (arr||[]).map(r=>{ const note=r.note||'', flow=Number(r.flow);
+    const skip = Number(r.skip||0)===1 || flow<=0 || /^(停机|停泵|异常|故障|检修|跳过)/.test(String(note).trim());
+    return {time:String(r.time).replace(/\//g,'-').trim(),phase:r.phase||'第一阶段调剖',pressure:Number(r.pressure),flow,casing:Number(r.casing||0),note,skip};
+  }).filter(r=>r.time && isFinite(r.pressure) && isFinite(r.flow)).sort((a,b)=>a.time.localeCompare(b.time));
+}
+function normalizeNotes(arr){
+  return (arr||[]).filter(n=>n&&n.time&&n.text).map(n=>({id:n.id||('n'+Math.random().toString(36).slice(2,9)),time:String(n.time).replace(/\//g,'-').trim(),type:n.type||'其他',text:String(n.text).trim()})).sort((a,b)=>a.time.localeCompare(b.time));
+}
+function anchorRowFor(t){ const v=rows.filter(r=>!r.skip); if(!v.length) return rows[0]||null; let b=null,d=Infinity,x=toDate(t).getTime(); v.forEach(r=>{const q=Math.abs(toDate(r.time).getTime()-x); if(q<d){d=q;b=r;}}); return b; }
+function hashState(r,n){ return JSON.stringify({rows:r,notes:n}); }
+
+function renderKPIs(){
+  if(!rows.length){ document.getElementById('kpis').innerHTML='<div class="kpi"><div class="label">正在加载实时数据…</div><div class="val" style="font-size:16px">请稍候</div></div>'; return; }
+  const last=rows[rows.length-1], first=rows[0], valid=rows.filter(r=>!r.skip);
+  const ps=valid.map(r=>r.pressure), fs=valid.map(r=>r.flow), skipped=rows.length-valid.length;
+  const avgP=ps.reduce((a,b)=>a+b,0)/ps.length, avgF=fs.reduce((a,b)=>a+b,0)/fs.length;
+  const pMin=Math.min(...ps), pMax=Math.max(...ps);
+  const items=[
+    ['最新泵压',fmt(last.pressure),'MPa','区间 '+fmt(pMin)+' ~ '+fmt(pMax)+' MPa（+'+fmt(pMax-pMin)+'）','var(--pressure)'],
+    ['最新瞬时排量',fmt(last.flow),'m³/h','区间 '+fmt(Math.min(...fs))+' ~ '+fmt(Math.max(...fs))+' m³/h','var(--flow)'],
+    ['全程平均泵压',fmt(avgP),'MPa','有效工况 '+valid.length+' 点','var(--pressure)'],
+    ['全程平均排量',fmt(avgF,2),'m³/h','最大 '+fmt(Math.max(...fs))+' m³/h','var(--flow)'],
+    ['监测点数',String(rows.length),'条','有效 '+valid.length+' 条'+(skipped?' · 跳过 '+skipped+' 条停机/异常点':''),'var(--ink)'],
+    ['统计时段',first.time.slice(5,10)+' ~ '+last.time.slice(5,10),'',first.time.slice(5,16)+' ~ '+last.time.slice(5,16)+' · '+Math.round((toDate(last.time)-toDate(first.time))/86400000*10)/10+' 天','var(--ink)']
+  ];
+  document.getElementById('kpis').innerHTML=items.map(([l,v,u,f,c])=>`<div class="kpi"><div class="label">${l}</div><div class="val" style="color:${c}">${esc(v)}<span class="unit">${esc(u)}</span></div><div class="foot">${esc(f)}</div></div>`).join('');
+  document.getElementById('rangeText').textContent='数据截止 '+last.time+' · 共 '+rows.length+' 条记录'+(skipped?'（曲线跳过 '+skipped+' 条停机/异常点）':'');
+  document.getElementById('footerTime').textContent=last.time;
+}
+
+function renderChart(){
+  if(!rows.length){ chart.clear(); return; }
+  const pData=rows.map(r=>[toDate(r.time),r.skip?null:r.pressure]);
+  const fData=rows.map(r=>[toDate(r.time),r.skip?null:r.flow]);
+  const phaseEnd=rows.find(r=>r.phase==='第一阶段调剖');
+  const split=phaseEnd?toDate(phaseEnd.time):toDate(rows[0].time);
+  const start=toDate(rows[0].time), end=toDate(rows[rows.length-1].time);
+  const axisMin=toDate(rows[0].time.slice(0,10)+' 00:00'), axisMax=toDate(rows[rows.length-1].time.slice(0,10)+' 18:00');
+  const tickFmt=function(v){ const d=new Date(v),hm=pad2(d.getHours())+':'+pad2(d.getMinutes());
+    return (d.getHours()===0&&d.getMinutes()===0)?pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'\n'+hm:hm; };
+  const skipAreas=[];
+  rows.forEach((r,i)=>{ if(!r.skip) return; const p=rows[i-1],n=rows[i+1]; skipAreas.push([toDate(p?p.time:r.time),toDate(n?n.time:r.time)]); });
+  const areas=[
+    [{name:'第二阶段压驱',xAxis:start,itemStyle:{color:'rgba(217,119,6,.07)'}},{xAxis:split}],
+    [{name:'第一阶段调剖',xAxis:split,itemStyle:{color:'rgba(37,99,235,.045)'}},{xAxis:end}]
+  ];
+  skipAreas.forEach(a=>areas.push([{xAxis:a[0],itemStyle:{color:'rgba(100,116,139,.10)'}},{xAxis:a[1]}]));
+  const notePoints=notes.map(n=>{ const a=anchorRowFor(n.time)||rows[0], color=NOTE_COLORS[n.type]||NOTE_COLORS['其他'];
+    return {name:`【${n.type}】${n.text}`,value:[toDate(n.time),a?a.pressure:20],itemStyle:{color},label:{backgroundColor:color}}; });
+  chart.setOption({
+    animation:false,
+    grid:{left:66,right:66,top:96,bottom:112},
+    tooltip:{
+      trigger:'axis',backgroundColor:'rgba(255,255,255,.97)',borderColor:'#cbd5e1',
+      textStyle:{color:'#1b2533',fontSize:12},extraCssText:'box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:8px;',
+      formatter:function(ps){ const pp=ps.find(p=>p.seriesName==='泵压 (MPa)')||ps[0]; const r=rows[pp.dataIndex]; if(!r) return '';
+        if(r.skip) return `<div style="font-weight:700;margin-bottom:5px">${r.time}</div><div style="color:#64748b">停机 / 异常工况点（泵压 ${fmt(r.pressure)} MPa、排量 ${fmt(r.flow)} m³/h）</div><div style="color:#64748b;margin-top:3px">已跳过，不参与曲线绘制</div>`+(r.note?`<div style="color:#6b7789;margin-top:3px">备注：${esc(r.note)}</div>`:'');
+        return `<div style="font-weight:700;margin-bottom:5px">${r.time}</div><div>施工阶段：<b>${esc(r.phase)}</b></div>`+
+          `<div><span style="color:var(--pressure)">●</span> 泵压：<b>${fmt(r.pressure)} MPa</b></div>`+
+          `<div><span style="color:var(--flow)">●</span> 瞬时排量：<b>${fmt(r.flow)} m³/h</b></div><div>套压：${fmt(r.casing)} MPa</div>`+
+          (r.note?`<div style="color:#6b7789;margin-top:3px">备注：${esc(r.note)}</div>`:'')+
+          notes.filter(n=>n.time===r.time).map(n=>`<div style="margin-top:4px;color:${NOTE_COLORS[n.type]||NOTE_COLORS['其他']};font-weight:600">◆ ${esc(n.type)}：${esc(n.text)}</div>`).join('');
+      }
+    },
+    legend:{top:8,data:['泵压 (MPa)','瞬时排量 (m³/h)'],textStyle:{fontSize:13}},
+    xAxis:{type:'time',name:'时间',nameLocation:'end',nameTextStyle:{color:C_M,padding:[0,0,0,8]},
+      min:axisMin,max:axisMax,interval:6*3600*1000,
+      axisTick:{show:true,length:5,lineStyle:{color:'#94a3b8'}},
+      axisLabel:{interval:0,showMinLabel:true,showMaxLabel:true,hideOverlap:false,margin:10,lineHeight:15,fontSize:11,color:C_M,formatter:tickFmt},
+      splitLine:{show:true,lineStyle:{color:'#eef2f6'}},axisLine:{lineStyle:{color:'#94a3b8'}}},
+    yAxis:[
+      {type:'value',name:'泵压 (MPa)',min:10,max:25,interval:5,nameTextStyle:{color:C_P,fontWeight:600},axisLabel:{color:C_P},axisLine:{show:true,lineStyle:{color:C_P}},splitLine:{lineStyle:{color:'#eef2f6'}}},
+      {type:'value',name:'排量 (m³/h)',min:0,max:6,interval:1,nameTextStyle:{color:C_F,fontWeight:600},axisLabel:{color:C_F},axisLine:{show:true,lineStyle:{color:C_F}},splitLine:{show:false}}
+    ],
+    dataZoom:[{type:'inside',xAxisIndex:0,filterMode:'none'},
+      {type:'slider',xAxisIndex:0,filterMode:'none',height:22,bottom:14,borderColor:'#dbe3ec',fillerColor:'rgba(15,118,110,.12)',handleStyle:{color:'#0f766e'},
+       labelFormatter:function(v){return new Date(v).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});}}],
+    toolbox:{right:12,top:6,feature:{saveAsImage:{title:'保存曲线图',pixelRatio:2},restore:{},dataZoom:{yAxisIndex:'none'}}},
+    series:[
+      {name:'泵压 (MPa)',type:'line',yAxisIndex:0,data:pData,symbol:'circle',symbolSize:5,showSymbol:true,
+       lineStyle:{width:2.6,color:C_P},itemStyle:{color:C_P,borderColor:'#fff',borderWidth:1},connectNulls:true,z:4,
+       markArea:{silent:true,label:{fontSize:11,color:'#8a5a00'},data:areas},
+       markLine:{silent:true,symbol:'none',label:{formatter:'停机检修 · 曲线跳过',position:'insideEndTop',rotate:0,distance:4,color:'#475569',fontSize:11,backgroundColor:'rgba(255,255,255,.88)',padding:[2,5],borderRadius:3},
+         lineStyle:{color:'#94a3b8',type:'dashed',width:1.5},data:[{xAxis:toDate('2026-12-27 18:09')}]}},
+      {name:'瞬时排量 (m³/h)',type:'line',yAxisIndex:1,data:fData,symbol:'rect',symbolSize:5,showSymbol:true,
+       lineStyle:{width:2.4,color:C_F},itemStyle:{color:C_F,borderColor:'#fff',borderWidth:1},connectNulls:true,z:3},
+      {name:'事件标注',type:'scatter',xAxisIndex:0,yAxisIndex:0,z:12,symbol:'pin',symbolSize:40,data:notePoints,cursor:'default',
+       itemStyle:{color:'#475569',borderColor:'#fff',borderWidth:1.5},
+       label:{show:true,position:'top',distance:7,formatter:function(p){return p.data.name;},color:'#fff',fontSize:11,lineHeight:15,padding:[4,7],borderRadius:4,width:172,overflow:'break'},
+       labelLayout:{hideOverlap:false},tooltip:{show:false},silent:true}
+    ]
+  },true);
+}
+
+function renderDaily(){
+  if(!rows.length){ document.getElementById('dailyTable').innerHTML=''; return; }
+  const byStart={}; rows.forEach(r=>{ const d=new Date(toDate(r.time).getTime()-6*3600000); const k=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); (byStart[k]=byStart[k]||[]).push(r); });
+  const keys=Object.keys(byStart).sort(), pm={}; (power||[]).forEach(d=>pm[d.start]=d);
+  let html='<thead><tr><th>统计日（06:00—次日06:00）</th><th>平均泵压 (MPa)</th><th>最高泵压 (MPa)</th><th>最低泵压 (MPa)</th><th>平均排量 (m³/h)</th><th>最大排量 (m³/h)</th><th>有效点数</th><th>用电 (kWh)</th><th>说明</th></tr></thead><tbody>';
+  keys.forEach((k,i)=>{ const arr=byStart[k],v=arr.filter(r=>!r.skip);
+    const ps=v.map(r=>r.pressure),fs=v.map(r=>r.flow);
+    const avgP=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:0,maxP=ps.length?Math.max(...ps):0,minP=ps.length?Math.min(...ps):0;
+    const avgF=fs.length?fs.reduce((a,b)=>a+b,0)/fs.length:0,maxF=fs.length?Math.max(...fs):0,pw=pm[k];
+    let note=i===keys.length-1?'进行中':'';
+    if(arr.length>v.length) note=(note?note+'；':'')+'剔除停机/异常 '+(arr.length-v.length)+' 点';
+    html+=`<tr><td>${k.slice(5).replace('-','/')}</td><td><b>${fmt(avgP)}</b></td><td>${fmt(maxP)}</td><td>${fmt(minP)}</td><td><b>${fmt(avgF,2)}</b></td><td>${fmt(maxF)}</td><td>${v.length} / ${arr.length}</td><td>${pw?fmt(pw.power,1):'—'}</td><td style="text-align:left;color:#6b7789">${note||'—'}</td></tr>`;
+  });
+  document.getElementById('dailyTable').innerHTML=html+'</tbody>';
+}
+
+function renderTable(){
+  const df=document.getElementById('dateFilter').value, kw=document.getElementById('searchBox').value.trim().toLowerCase();
+  const f=rows.filter(r=>{ if(df&&!r.time.startsWith(df)) return false; if(kw&&!(r.time+r.phase+r.note).toLowerCase().includes(kw)) return false; return true; });
+  document.getElementById('rowCount').textContent='显示 '+f.length+' / '+rows.length+' 条';
+  let html='<thead><tr><th>时间</th><th>阶段</th><th>泵压 (MPa)</th><th>瞬时排量 (m³/h)</th><th>套压 (MPa)</th><th>备注</th></tr></thead><tbody>';
+  f.forEach(r=>{ const cls=r.skip?'skip':(/更正|恢复/.test(r.note)?'warn':''), tag=r.skip?'<span class="tag-skip">停机/异常 · 曲线已跳过</span>':'';
+    html+=`<tr class="${cls}"><td>${r.time}</td><td>${esc(r.phase)}</td><td><b>${fmt(r.pressure)}</b></td><td><b>${fmt(r.flow)}</b></td><td>${fmt(r.casing)}</td><td>${esc(r.note)}${tag}</td></tr>`; });
+  document.getElementById('dataTable').innerHTML=html+'</tbody>';
+}
+function renderNoteList(){
+  const box=document.getElementById('noteList');
+  box.innerHTML = notes.length ? notes.map(n=>{ const c=NOTE_COLORS[n.type]||NOTE_COLORS['其他'];
+    return `<span class="note-item"><i class="note-dot" style="background:${c}"></i><span class="nt" style="color:${c}">${esc(n.time.slice(5,16))} · ${esc(n.type)}</span><span class="nx">${esc(n.text)}</span></span>`; }).join('')
+    : '<span class="note-empty">暂无事件标注。</span>';
+}
+function refresh(){
+  renderKPIs(); renderChart(); renderDaily(); renderTable(); renderNoteList();
+  const dates=[...new Set(rows.map(r=>r.time.slice(0,10)))].sort(), sel=document.getElementById('dateFilter'), cur=sel.value;
+  sel.innerHTML='<option value="">全部日期</option>'+dates.map(d=>`<option value="${d}">${d}</option>`).join(''); sel.value=cur;
+}
+async function pull(){
+  try{
+    const res=await fetch('./state.json?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const st=await res.json();
+    const nr=normalize(st.rows||[]), nn=normalizeNotes(st.notes||[]), h=hashState(nr,nn);
+    if(h!==lastHash && rows.length){ rows=nr; notes=nn; if(Array.isArray(st.power)&&st.power.length) power=st.power; lastHash=h; refresh(); toast('数据已更新 · 最新记录 '+(rows.length?rows[rows.length-1].time:'')); }
+    else if(h!==lastHash){ rows=nr; notes=nn; lastHash=h; refresh(); }
+    lastSyncAt=new Date(); setLive('on','实时监控中 · '+nowTimeStr(lastSyncAt)+' 已同步');
+  }catch(e){ setLive('off','数据连接中断，正在自动重试…'); }
+}
+function tickClock(){ document.getElementById('liveClock').textContent=nowTimeStr(new Date()); }
+document.getElementById('dateFilter').onchange=renderTable;
+document.getElementById('searchBox').oninput=renderTable;
+document.getElementById('printBtn').onclick=()=>window.print();
+window.addEventListener('resize',()=>chart.resize());
+rows=normalize(BASE_STATE.rows); notes=normalizeNotes(BASE_STATE.notes); lastHash=hashState(rows,notes);
+refresh(); tickClock(); setInterval(tickClock,1000);
+pull(); setInterval(pull,15000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull(); });
+</script>
+</body>
+</html>
