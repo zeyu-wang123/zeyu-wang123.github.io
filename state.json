@@ -774,5 +774,16 @@
    "start": "2026-12-31",
    "power": 810.8
   }
+ ],
+ "viscosity": [
+  {
+   "time": "2026-12-31 01:00",
+   "viscosity": 106,
+   "rotor": "",
+   "torque": null,
+   "rpm": null,
+   "formula": "复合树脂凝胶类TDK-6A剂+颗粒 0.15%+0.5%",
+   "note": "转子/扭矩待补"
+  }
  ]
 }
